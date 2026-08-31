@@ -1,0 +1,62 @@
+data:
+  ornl_dir: data/raw/ornl
+  nasa_dir: data/raw/nasa
+  nrel_path: data/raw/nrel/battery-failure-databank-revision2-feb24.xlsx
+  processed_dir: data/processed
+  tr_threshold_c: 100.0
+  window_size: 30
+  step_size: 20
+  max_train_samples: 3000
+  max_ae_samples: 10000
+  val_split: 0.2
+  test_tr_files: 3
+  random_seed: 42
+
+features:
+  input_cols:
+    - voltage
+    - current_proxy    # dV/dt used as current proxy for ORNL
+    - temperature_tc1
+    - dT_dt            # engineered
+    - i2r              # engineered: I²R_int proxy
+  physics_residual: true
+
+model:
+  cnn_filters: 16
+  cnn_kernel: 3
+  lstm_hidden: 32
+  lstm_layers: 2
+  dropout: 0.2
+  evidential_hidden: 16
+  lambda_physics: 0.1   # physics loss weight — ablation target
+
+physics:
+  # Bernardi ODE parameters (fit from NASA healthy data)
+  mCp: 100.0            # J/K — fit at runtime
+  h_conv: 5.0           # W/(m²·K)
+  A_surf: 0.003         # m² — 18650 cell surface area
+  R_int_init: 0.05      # Ohm — fit from healthy discharge curves
+  T_ambient: 25.0       # °C
+
+autoencoder:
+  lstm_hidden: 32
+  lstm_layers: 1
+  latent_dim: 16
+  epochs: 10
+  batch_size: 64
+  lr: 0.001
+
+training:
+  epochs: 20
+  batch_size: 64
+  lr: 0.001
+  lr_patience: 5
+  grad_clip: 1.0
+
+conformal:
+  alpha: 0.05           # target missed-detection rate ≤ 5%
+
+decision:
+  T_crit: 120.0         # °C — set from NREL trigger temp distribution
+
+results_dir: results
